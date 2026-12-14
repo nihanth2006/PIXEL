@@ -12,6 +12,27 @@ export default function SupplierMoreScreen() {
   const quotations = useAppStore((s) => s.quotations);
   const invoices = useAppStore((s) => s.invoices);
   const conversations = useAppStore((s) => s.conversations);
+  const supplierProfile = useAppStore((s) => s.supplierProfile);
+
+  const orgName = supplierProfile?.organizationName || 'GreenHarvest FPO';
+  const orgMeta = supplierProfile
+    ? `${supplierProfile.contactPerson} · ${supplierProfile.supplierType}`
+    : 'Suresh Naidu · Chittoor, Andhra Pradesh';
+  const orgBadge = supplierProfile?.status
+    ? supplierProfile.status.toUpperCase()
+    : 'VERIFIED';
+  const orgBadgeTone =
+    supplierProfile?.status === 'Rejected' || supplierProfile?.status === 'Suspended'
+      ? 'red'
+      : supplierProfile?.status === 'Pending' || supplierProfile?.status === 'Under Review'
+      ? 'amber'
+      : 'green';
+  const avatarInitials =
+    orgName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || 'GH';
 
   const pendingQuotes = quotations.filter((q) => q.status === 'NEW').length;
   const unpaidInvoices = invoices.filter((i) => i.status !== 'Paid').length;
@@ -64,27 +85,27 @@ export default function SupplierMoreScreen() {
     {
       icon: 'business-outline',
       title: 'FPO profile & documents',
-      sub: 'GreenHarvest FPO · Verified KYC',
+      sub: `${orgName} · Aadhaar & Bank KYC`,
       route: '/supplier/profile',
     },
   ];
 
   return (
     <View style={styles.root}>
-      <TopBar title="Supplier Hub" avatarText="GS" />
+      <TopBar title="Supplier Hub" avatarText={avatarInitials} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Pressable
           onPress={() => router.push('/supplier/profile')}
           style={({ pressed }) => [styles.orgCard, pressed && styles.pressed]}
         >
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>GH</Text>
+            <Text style={styles.avatarText}>{avatarInitials}</Text>
           </View>
           <View style={styles.orgCopy}>
-            <Text style={styles.orgName}>GreenHarvest FPO</Text>
-            <Text style={styles.orgMeta}>Suresh Naidu · Chittoor, Andhra Pradesh</Text>
+            <Text style={styles.orgName}>{orgName}</Text>
+            <Text style={styles.orgMeta}>{orgMeta}</Text>
           </View>
-          <StatusBadge label="VERIFIED" tone="green" />
+          <StatusBadge label={orgBadge} tone={orgBadgeTone} />
         </Pressable>
 
         <View style={styles.menu}>

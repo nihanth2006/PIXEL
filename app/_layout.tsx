@@ -69,6 +69,7 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding/role-select" />
             <Stack.Screen name="auth/login" />
             <Stack.Screen name="auth/register" />
+            <Stack.Screen name="auth/workspace-select" />
             <Stack.Screen name="customer" />
             <Stack.Screen name="supplier" />
             <Stack.Screen name="manufacturer" />

@@ -57,6 +57,7 @@ import {
   SupplierComparisonItem,
   SupplierIngredient,
   SupplierOrder,
+  SupplierProfile,
   TasteProfile,
   DeliveryAddress,
 } from '@/types';
@@ -84,6 +85,7 @@ interface AppState {
   promoCode: string;
 
   // Supplier
+  supplierProfile: SupplierProfile | null;
   supplierIngredients: SupplierIngredient[];
   quotations: QuotationRequest[];
   supplierOrders: SupplierOrder[];
@@ -117,6 +119,7 @@ interface AppState {
   signIn: (role: Role) => void;
   signOut: () => void;
   setCustomerUser: (user: CustomerAuthUser | null) => void;
+  setSupplierProfile: (profile: SupplierProfile | null) => void;
   setManufacturerProfile: (profile: ManufacturerProfile | null) => void;
   hydrateCustomerFromSupabase: () => Promise<void>;
   hydrateManufacturerFromSupabase: () => Promise<void>;
@@ -227,6 +230,7 @@ export const useAppStore = create<AppState>()(
       ],
       promoCode: '',
 
+      supplierProfile: null,
       supplierIngredients: INITIAL_SUPPLIER_INGREDIENTS,
       quotations: INITIAL_QUOTATIONS,
       supplierOrders: INITIAL_SUPPLIER_ORDERS,
@@ -262,6 +266,7 @@ export const useAppStore = create<AppState>()(
         set({
           isAuthenticated: false,
           customerUser: null,
+          supplierProfile: null,
           manufacturerProfile: null,
           manufacturerBankDetails: null,
           manufacturerDocuments: [],
@@ -270,6 +275,7 @@ export const useAppStore = create<AppState>()(
         });
       },
       setCustomerUser: (customerUser) => set({ customerUser }),
+      setSupplierProfile: (supplierProfile) => set({ supplierProfile }),
       setManufacturerProfile: (manufacturerProfile) => set({ manufacturerProfile }),
       hydrateManufacturerFromSupabase: async () => {
         if (!manufacturerSupabaseRepository.isConfigured()) return;
@@ -297,6 +303,15 @@ export const useAppStore = create<AppState>()(
         if (payload.user) {
           updates.customerUser = payload.user;
           updates.isAuthenticated = true;
+          updates.supplierProfile = payload.supplierProfile ?? null;
+
+          // Keep active workspace role strictly inside DB-verified authorizedRoles
+          const currentRole = get().role;
+          const authorized = payload.user.authorizedRoles ?? [];
+          if (authorized.length > 0 && !authorized.includes(currentRole)) {
+            updates.role = authorized[0];
+          }
+
           if (payload.tasteProfile) updates.tasteProfile = payload.tasteProfile;
           if (payload.addresses) {
             updates.addresses = payload.addresses;
@@ -316,16 +331,21 @@ export const useAppStore = create<AppState>()(
             set(updates);
           }
 
-          if (payload.user.role === 'manufacturer' || payload.user.isAdmin) {
+          if (
+            payload.user.authorizedRoles.includes('manufacturer') ||
+            payload.user.isAdmin
+          ) {
             await get().hydrateManufacturerFromSupabase();
           }
 
           const currentMfgStatus = get().manufacturerProfile?.status;
           const canAccessB2B =
             Boolean(payload.user.isAdmin) ||
-            payload.user.role === 'admin' ||
-            payload.user.role === 'supplier' ||
-            (payload.user.role === 'manufacturer' && currentMfgStatus === 'Approved');
+            Boolean(payload.user.isVerificationAdmin) ||
+            Boolean(payload.user.isSuperAdmin) ||
+            payload.user.authorizedRoles.includes('supplier') ||
+            (payload.user.authorizedRoles.includes('manufacturer') &&
+              currentMfgStatus === 'Approved');
 
           if (canAccessB2B) {
             await get().hydrateB2BFromSupabase();

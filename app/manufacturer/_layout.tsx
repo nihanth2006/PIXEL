@@ -10,7 +10,18 @@ export default function ManufacturerLayout() {
   const customerUser = useAppStore((s) => s.customerUser);
   const manufacturerProfile = useAppStore((s) => s.manufacturerProfile);
 
-  const isAdmin = Boolean(customerUser?.isAdmin || customerUser?.role === 'admin');
+  const isAdmin = Boolean(
+    customerUser?.isAdmin ||
+      customerUser?.isVerificationAdmin ||
+      customerUser?.isSuperAdmin ||
+      customerUser?.role === 'admin' ||
+      customerUser?.role === 'manufacturer_verification_admin' ||
+      customerUser?.role === 'verification_admin' ||
+      customerUser?.role === 'super_admin' ||
+      customerUser?.authorizedRoles?.includes('super_admin') ||
+      customerUser?.authorizedRoles?.includes('manufacturer_verification_admin') ||
+      customerUser?.authorizedRoles?.includes('verification_admin')
+  );
   const isLoggedInSupabaseMfg =
     isSupabaseConfigured() && Boolean(customerUser?.id) && !isAdmin;
   const isApproved = manufacturerProfile?.status === 'Approved';

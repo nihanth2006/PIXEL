@@ -1,4 +1,32 @@
-export type Role = 'customer' | 'supplier' | 'manufacturer' | 'verification_admin';
+export type PublicRole = 'customer' | 'supplier' | 'manufacturer';
+
+export type PlatformRole =
+  | PublicRole
+  | 'manufacturer_verification_admin'
+  | 'verification_admin'
+  | 'super_admin';
+
+export type Role = PlatformRole;
+
+export interface SupplierProfile {
+  id: string;
+  organizationName: string;
+  supplierType: string;
+  contactPerson: string;
+  email: string;
+  mobile: string;
+  aadhaarNumber: string;
+  aadhaarConsent: boolean;
+  aadhaarVerified: boolean;
+  aadhaarDocPath?: string;
+  accountHolderName: string;
+  bankName: string;
+  accountNumber: string;
+  ifscCode: string;
+  branchName: string;
+  status: 'Pending' | 'Under Review' | 'Approved' | 'Rejected' | 'Suspended';
+  updatedAt?: string;
+}
 
 export type LanguageCode = 'en' | 'hi' | 'mr' | 'gu' | 'ta' | 'te';
 

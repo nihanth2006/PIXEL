@@ -16,7 +16,15 @@ export default function ManufacturerDashboardScreen() {
   const customerUser = useAppStore((s) => s.customerUser);
   const manufacturerProfile = useAppStore((s) => s.manufacturerProfile);
 
-  const isAdmin = Boolean(customerUser?.isAdmin || customerUser?.role === 'admin');
+  const isAdmin = Boolean(
+    customerUser?.isAdmin ||
+      customerUser?.isVerificationAdmin ||
+      customerUser?.isSuperAdmin ||
+      customerUser?.role === 'admin' ||
+      customerUser?.role === 'manufacturer_verification_admin' ||
+      customerUser?.role === 'verification_admin' ||
+      customerUser?.role === 'super_admin'
+  );
   const orgTitle = manufacturerProfile?.companyName || 'Sri Lakshmi Foods';
   const orgCity = manufacturerProfile?.city || 'Jeedimetla Plant';
   const orgFssai = manufacturerProfile?.fssaiNumber || '13624012000481';

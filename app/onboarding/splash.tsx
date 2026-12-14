@@ -13,6 +13,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { IMAGES } from '@/data/mock/pickleData';
 import { BrandMark } from '@/components/common/BrandMark';
 import { Button } from '@/components/common/Button';
+import { resolvePostLoginNavigation } from '@/lib/authRouting';
 import { useAppStore } from '@/store/useAppStore';
 import { TRANSLATIONS } from '@/constants/i18n';
 
@@ -21,6 +22,9 @@ export default function SplashScreenView() {
   const insets = useSafeAreaInsets();
   const language = useAppStore((s) => s.language);
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const customerUser = useAppStore((s) => s.customerUser);
+  const manufacturerProfile = useAppStore((s) => s.manufacturerProfile);
   const progress = useSharedValue(0.25);
 
   useEffect(() => {
@@ -32,8 +36,17 @@ export default function SplashScreenView() {
   }));
 
   const handleEnter = () => {
+    if (isAuthenticated && customerUser?.id) {
+      const nav = resolvePostLoginNavigation({
+        authorizedRoles: customerUser.authorizedRoles ?? ['customer'],
+        manufacturerStatus:
+          manufacturerProfile?.status ?? customerUser.manufacturerStatus ?? null,
+      });
+      router.replace(nav.route as any);
+      return;
+    }
     if (hasCompletedOnboarding) {
-      router.replace('/onboarding/role-select');
+      router.replace('/auth/login');
     } else {
       router.replace('/onboarding');
     }

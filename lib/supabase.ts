@@ -85,7 +85,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
         storage: ssrSafeStorage,
         autoRefreshToken: true,
         persistSession: true,
-        detectSessionInUrl: false,
+        detectSessionInUrl: Platform.OS === 'web',
       },
     })
   : null;

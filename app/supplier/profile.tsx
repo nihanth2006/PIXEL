@@ -8,43 +8,81 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/common/Button';
 import { useAppStore } from '@/store/useAppStore';
 
+function maskTail(val?: string): string {
+  if (!val) return '—';
+  if (val.length <= 4) return val;
+  return `${'•'.repeat(val.length - 4)}${val.slice(-4)}`;
+}
+
 export default function SupplierProfileScreen() {
   const router = useRouter();
   const signOut = useAppStore((s) => s.signOut);
   const showToast = useAppStore((s) => s.showToast);
+  const supplierProfile = useAppStore((s) => s.supplierProfile);
+  const customerUser = useAppStore((s) => s.customerUser);
 
-  const [orgName, setOrgName] = useState('GreenHarvest FPO');
-  const [contact, setContact] = useState('Suresh Naidu · +91 98480 22190');
+  const [orgName, setOrgName] = useState(
+    supplierProfile?.organizationName || 'GreenHarvest FPO'
+  );
+  const [contact, setContact] = useState(
+    supplierProfile
+      ? `${supplierProfile.contactPerson} · ${supplierProfile.mobile}`
+      : customerUser?.fullName
+      ? `${customerUser.fullName} · ${customerUser.mobile ?? ''}`
+      : 'Suresh Naidu · +91 98480 22190'
+  );
   const [editModal, setEditModal] = useState(false);
+
+  const initials =
+    orgName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || 'SP';
 
   return (
     <View style={styles.root}>
-      <TopBar title="Supplier Profile" showBack avatarText="GS" />
+      <TopBar title="Supplier Profile" showBack avatarText={initials} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>GH</Text>
+            <Text style={styles.avatarText}>{initials}</Text>
           </View>
           <Text style={styles.name}>{orgName}</Text>
           <Text style={styles.sub}>{contact}</Text>
           <View style={{ marginTop: 8 }}>
-            <StatusBadge label="VERIFIED FPO SUPPLIER" tone="green" />
+            <StatusBadge
+              label={
+                supplierProfile?.status
+                  ? `${supplierProfile.status.toUpperCase()} SUPPLIER`
+                  : 'VERIFIED FPO SUPPLIER'
+              }
+              tone={supplierProfile?.status === 'Approved' || !supplierProfile ? 'green' : 'amber'}
+            />
           </View>
         </View>
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>Business credentials</Text>
+            <Text style={styles.cardTitle}>Supplier & verification details</Text>
             <Pressable onPress={() => setEditModal(true)}>
               <Text style={styles.editLink}>Edit</Text>
             </Pressable>
           </View>
           {[
-            ['Registration No.', 'FPO-AP-0241'],
-            ['GSTIN', '37AABCG2190M1Z4'],
-            ['Cluster location', 'Chittoor, Andhra Pradesh'],
-            ['Primary crops', 'Totapuri Mango, Guntur Chilli, Lemon'],
-            ['Member farmers', '312 active growers'],
+            ['Supplier Type', supplierProfile?.supplierType || 'Farmer Producer Organization'],
+            ['Email', supplierProfile?.email || customerUser?.email || 'contact@greenharvest.in'],
+            [
+              'Aadhaar Verification',
+              supplierProfile?.aadhaarNumber
+                ? `${maskTail(supplierProfile.aadhaarNumber)} (${
+                    supplierProfile.aadhaarVerified ? 'Verified' : 'Submitted'
+                  })`
+                : 'Awaiting KYC submission',
+            ],
+            ['Bank Name', supplierProfile?.bankName || 'State Bank of India'],
+            ['Account No.', maskTail(supplierProfile?.accountNumber) || '••••••••2190'],
+            ['IFSC & Branch', supplierProfile?.ifscCode ? `${supplierProfile.ifscCode} · ${supplierProfile.branchName}` : 'Chittoor Main Branch'],
           ].map(([k, v], idx, arr) => (
             <View key={k} style={[styles.row, idx === arr.length - 1 && styles.rowLast]}>
               <Text style={styles.lbl}>{k}</Text>
@@ -54,16 +92,18 @@ export default function SupplierProfileScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Compliance documents</Text>
+          <Text style={styles.cardTitle}>KYC & payout readiness</Text>
           {[
-            'FPO Incorporation Certificate',
-            'APMC / Mandi Trade License',
-            'Bank Settlement & Cancelled Cheque',
+            'Aadhaar Identity Verification',
+            'Bank Settlement Account (IFSC)',
           ].map((doc) => (
             <View key={doc} style={styles.docRow}>
               <Ionicons name="checkmark-circle" size={18} color={Colors.primaryGreen} />
               <Text style={styles.docText}>{doc}</Text>
-              <StatusBadge label="VERIFIED" tone="green" />
+              <StatusBadge
+                label={supplierProfile?.aadhaarNumber ? 'SUBMITTED' : 'VERIFIED'}
+                tone="green"
+              />
             </View>
           ))}
         </View>
@@ -74,7 +114,7 @@ export default function SupplierProfileScreen() {
           fullWidth
           onPress={() => {
             signOut();
-            router.replace('/onboarding/role-select');
+            router.replace('/auth/login');
           }}
           style={{ marginTop: 14 }}
         />

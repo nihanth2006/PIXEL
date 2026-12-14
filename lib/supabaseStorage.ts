@@ -83,7 +83,7 @@ export function pickLocalFile(accept = 'image/*'): Promise<PickedLocalFile | nul
 }
 
 export async function uploadCustomerMedia(params: {
-  folder: 'returns' | 'complaints' | 'chat';
+  folder: 'returns' | 'complaints' | 'chat' | 'supplier-aadhaar';
   file: Blob;
   fileName: string;
   mimeType: string;
